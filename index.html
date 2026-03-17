@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Department Production Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { font-family: Arial; background:#f4f4f4; }
+        .container { width:95%; margin:auto; }
+
+        .cards {
+            display:grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap:10px;
+            margin:20px 0;
+        }
+
+        .card {
+            background:white;
+            padding:15px;
+            text-align:center;
+            border-radius:8px;
+        }
+
+        .charts {
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap:20px;
+        }
+
+        canvas { background:white; padding:10px; border-radius:8px; }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- KPI -->
+    <div class="cards">
+        <div class="card"><h3>Total Production</h3><h1 id="totalProd">0</h1></div>
+        <div class="card"><h3>Total Downtime</h3><h1 id="totalDown">0</h1></div>
+        <div class="card"><h3>OEE %</h3><h1 id="oee">0%</h1></div>
+        <div class="card"><h3>Departments</h3><h1 id="deptCount">0</h1></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts">
+        <canvas id="barChart"></canvas>
+        <canvas id="lineChart"></canvas>
+    </div>
+
+</div>
+
+<script>
+
+// 🔗 Paste your CSV link here
+let url = "YOUR_CSV_LINK_HERE";
+
+fetch(url)
+.then(res => res.text())
+.then(data => {
+
+    let rows = data.split("\n").slice(1);
+
+    let dept = [];
+    let production = [];
+    let downtime = [];
+
+    rows.forEach(row => {
+        if(row.trim() !== ""){
+            let cols = row.split(",");
+            dept.push(cols[0]);
+            production.push(Number(cols[1]));
+            downtime.push(Number(cols[2]));
+        }
+    });
+
+    // KPI
+    let totalProd = production.reduce((a,b)=>a+b,0);
+    let totalDown = downtime.reduce((a,b)=>a+b,0);
+    let oee = ((totalProd - totalDown)/totalProd)*100;
+
+    document.getElementById("totalProd").innerText = totalProd;
+    document.getElementById("totalDown").innerText = totalDown;
+    document.getElementById("oee").innerText = oee.toFixed(1)+"%";
+    document.getElementById("deptCount").innerText = dept.length;
+
+    // Bar Chart
+    new Chart(document.getElementById("barChart"), {
+        type: 'bar',
+        data: {
+            labels: dept,
+            datasets: [
+                {
+                    label: "Production",
+                    data: production,
+                    backgroundColor: "blue"
+                },
+                {
+                    label: "Downtime",
+                    data: downtime,
+                    backgroundColor: "orange"
+                }
+            ]
+        }
+    });
+
+    // Line Chart
+    new Chart(document.getElementById("lineChart"), {
+        type: 'line',
+        data: {
+            labels: dept,
+            datasets: [{
+                label: "Production Trend",
+                data: production,
+                borderColor: "green",
+                fill: false
+            }]
+        }
+    });
+
+});
+</script>
+
+</body>
+</html>
